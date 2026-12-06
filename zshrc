@@ -133,6 +133,9 @@ export LSCOLORS=ExGxFxdaCxDaDahbadacec
 
 if [[ -r "$BREW_PREFIX/opt/zinit/zinit.zsh" ]]; then
   source "$BREW_PREFIX/opt/zinit/zinit.zsh"
+  # OMZ's docker plugin tees its completion into $ZSH_CACHE_DIR/completions,
+  # which a cleared cache no longer has.
+  mkdir -p "${ZSH_CACHE_DIR:-$HOME/.cache/zinit}/completions"
   zinit snippet OMZP::git
   zinit snippet OMZP::docker
   zinit snippet OMZP::docker-compose
