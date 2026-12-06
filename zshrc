@@ -383,3 +383,30 @@ fpath=("$HOME/.local/share/zsh/site-functions" $fpath)
 if [[ -z ${path[(r)$HOME/.local/bin]} ]]; then
   path=("$HOME/.local/bin" $path)
 fi
+
+# --- Rex pane label ---
+# Inside a Rex pane, label it at each prompt: "repo:branch · git email" in a git
+# repo, else the folder name. Calls rex only when the label changes, in the
+# background. (After kanthorlabs/rex's shell/rex.zsh.)
+if [[ -n "$REX_BLOCK" ]]; then
+  typeset -g __rex_last_label=""
+  __rex_label() {
+    local label email
+    local -a git_info
+    git_info=("${(@f)$(git rev-parse --path-format=absolute --git-common-dir --abbrev-ref HEAD 2>/dev/null)}")
+    if (( ${#git_info} == 2 )); then
+      label="${git_info[1]:h:t}:${git_info[2]}"
+      email="$(git config user.email 2>/dev/null)"
+      [[ -n "$email" ]] && label+=" · $email"
+    elif [[ "$PWD" == "$HOME" ]]; then
+      label="~"
+    else
+      label="${PWD:t}"
+    fi
+    [[ "$label" == "$__rex_last_label" ]] && return
+    __rex_last_label="$label"
+    rex block rename "$REX_BLOCK" "$label" >/dev/null 2>&1 &!
+  }
+  autoload -Uz add-zsh-hook
+  add-zsh-hook precmd __rex_label
+fi
