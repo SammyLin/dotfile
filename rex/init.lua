@@ -166,3 +166,17 @@ rex.bind("ctrl+cmd+g", "github_panel")
 -- rex-sshtab: new tabs open on the machine the current tab is ssh'd into (https://github.com/luongnv89/rex-extensions/tree/main/sshtab)
 dofile(os.getenv("HOME") .. "/.config/rex/rex-extensions/sshtab/rex-sshtab.lua")
 rex.bind("ctrl+alt+t", "same_host_tabs")
+
+-- ===== Migration 2026-12-07: tmux (~/.tmux.conf) =====
+-- Every tmux binding is already bound above with the same action (lines 4-30, incl. repeat mode);
+-- conflicting keys kept init.lua's lines by decision. Nothing new to add.
+
+-- ===== Migration 2026-12-07: Herdr (~/.config/herdr/config.toml) =====
+-- ctrl+b>up / ctrl+b>down already bound above (lines 34-35); init.lua kept by decision.
+
+-- ===== Migration 2026-12-07: Ghostty (~/.config/ghostty/config, ~/.dotfiles/ghostty-herdr.conf) =====
+-- shift+cmd+r, ctrl+cmd+t, ctrl+cmd+w, ctrl+cmd+d already bound above (lines 38-41); init.lua kept by decision.
+
+-- ===== Migration 2026-12-07: iTerm2 (com.googlecode.iterm2.plist) =====
+-- ctrl+alt+cmd+right/left and shift+enter already bound above (lines 44-46); init.lua kept by decision.
+-- Profile "Default" ctrl+i (sends "clear\n") has no counterpart and is not migrated.

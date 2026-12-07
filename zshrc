@@ -156,7 +156,7 @@ _cached_init zoxide zoxide init zsh
 _cached_init worktrunk wt config shell init zsh
 
 # --- Local overrides (not tracked) ---
-# Machine-specific integrations (pnpm / Antigravity / Kiro / etc.) belong in
+# Machine-specific integrations (pnpm / Antigravity / etc.) belong in
 # ~/.zshrc.local, not here. install.sh migrates detected ones automatically.
 # ~/.zshrc.local is written by install.sh and holds per-machine vars
 # (GREET_NAME / GREET_CITY / GREET_LANG / secrets / tweaks).

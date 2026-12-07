@@ -167,10 +167,9 @@ EOF
 # write them to ~/.zshrc.local with sentinel markers so they stay out of
 # the tracked repo. Idempotent.
 migrate_machine_integrations() {
-  local has_pnpm=0 has_ag=0 has_kiro=0
+  local has_pnpm=0 has_ag=0
   [[ -d "$HOME/Library/pnpm" ]] && has_pnpm=1
   [[ -d "$HOME/.antigravity/antigravity/bin" ]] && has_ag=1
-  command -v kiro >/dev/null 2>&1 && has_kiro=1
 
   sync_block "pnpm" "$has_pnpm" 'export PNPM_HOME="$HOME/Library/pnpm"
 case ":$PATH:" in
@@ -180,9 +179,6 @@ esac'
 
   sync_block "antigravity" "$has_ag" \
     'export PATH="$HOME/.antigravity/antigravity/bin:$PATH"'
-
-  sync_block "kiro" "$has_kiro" \
-    '[[ "$TERM_PROGRAM" == "kiro" ]] && . "$(kiro --locate-shell-integration-path zsh)"'
 }
 
 install_go_tools() {
