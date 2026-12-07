@@ -237,6 +237,28 @@ install_herdr_plugins() {
   fi
 }
 
+# init.lua dofile()s the github and sshtab extensions from a clone outside this
+# repo. Clone it at the tested commit and apply the local patch (github panel
+# links open in the Rex app you're looking at, not on the remote host).
+REX_EXT_REPO="https://github.com/luongnv89/rex-extensions"
+REX_EXT_REV="a3969b37c64aba269e3351052af9ceb2daf81b95"
+install_rex_extensions() {
+  local ext="$HOME/.config/rex/rex-extensions" patch="$DIR/rex/rex-github-open-url.patch"
+  if [[ ! -d "$ext/.git" ]]; then
+    git clone -q "$REX_EXT_REPO" "$ext" && git -C "$ext" checkout -q "$REX_EXT_REV" ||
+      { echo "  warn  failed: clone rex-extensions"; return; }
+    echo "  clone rex-extensions @ ${REX_EXT_REV:0:7}"
+  fi
+  if git -C "$ext" apply --reverse --check "$patch" 2>/dev/null; then
+    echo "  ok    rex-extensions patch"
+  elif git -C "$ext" apply "$patch" 2>/dev/null; then
+    echo "  patch rex-extensions"
+  else
+    echo "  warn  rex-extensions patch doesn't apply (updated upstream?): $patch"
+  fi
+  echo "  run 'gh auth login' and 'rex config reload' if this is a new machine"
+}
+
 # The `ccw` alias runs Claude Code against ~/.claude-work so the work account's
 # credentials stay separate from the personal one. Config is meant to be shared,
 # not duplicated, so everything except auth and history is symlinked back to
@@ -291,6 +313,13 @@ link "$DIR/herdr/sounds"      "$HOME/.config/herdr/sounds"
 # Orca reads this once at startup -- after changing it, Settings → Keyboard
 # Shortcuts → Reload from Disk, or restart the app.
 link "$DIR/orca/keybindings.json" "$HOME/.orca/keybindings.json"
+# Rex reads init.lua only on `rex config reload`; it doesn't watch the file.
+link "$DIR/rex/init.lua"             "$HOME/.config/rex/init.lua"
+link "$DIR/rex/scripts"              "$HOME/.config/rex/scripts"
+link "$DIR/rex/github-profiles.json" "$HOME/.config/rex-github/profiles.json"
+
+echo "==> rex extensions"
+install_rex_extensions
 
 install_herdr_plugins
 

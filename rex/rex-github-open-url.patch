@@ -1,0 +1,33 @@
+diff --git a/github/panel.js b/github/panel.js
+index c6161fc..d311806 100644
+--- a/github/panel.js
++++ b/github/panel.js
+@@ -540,12 +540,26 @@ function openUrl(url) {
+     ui.follow = true;
+     draw();
+   };
+-  try {
++  // Local patch: open in the Rex app on your screen (the latest-connected app
++  // client), so a panel on a remote host opens your browser, not the host's.
++  // ponytail: "latest connected" guesses the viewer; pass the clicking client if Rex exposes it.
++  const viaClient = async () => {
++    const r = await run(REX, ["client", "ls", "--json"], { timeout: 3000 });
++    if (r.code !== 0) return false;
++    const list = JSON.parse(r.stdout);
++    const apps = (Array.isArray(list) ? list : list.clients ?? []).filter((c) => c.info?.kind === "app")
++      .sort((a, b) => String(b.connected_at).localeCompare(String(a.connected_at)));
++    if (!apps.length) return false;
++    const o = await run(REX, ["-C", apps[0].client_id, "do", "client.url.open", `url=${url}`], { timeout: 5000 });
++    return o.code === 0;
++  };
++  viaClient().catch(() => false).then((ok) => { if (!ok) openLocal(); });
++  function openLocal() { try {
+     spawn(cmd, [url], { stdio: "ignore" })
+       .on("error", (e) => fail(e.code === "ENOENT" ? `${cmd} not found` : e.message))
+       .on("exit", (code, signal) => { if (code !== 0) fail(code == null ? `${cmd} stopped by ${signal}` : `${cmd} exited ${code}`); })
+       .unref();
+-  } catch (e) { fail(e.message); }
++  } catch (e) { fail(e.message); } }
+ }
+ 
+ // ── Agent actions ───────────────────────────────────────────────────────────

@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "profiles": [
+    { "id": "claude", "name": "Claude Code", "harness": "claude" }
+  ],
+  "assign": { "resolve": "claude", "review": "claude" },
+  "prompts": {
+    "resolve": "Resolve GitHub issue #{number}: read it with gh issue view {number}, fix it on a new branch, add a test where it fits, and open a pull request that closes it. Don't merge it.",
+    "review": "Review pull request #{number}: read it with gh pr view {number} and gh pr diff {number}, then report bugs, risks and suggested fixes, most severe first. Don't push, approve or merge."
+  }
+}
