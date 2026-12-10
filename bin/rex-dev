@@ -1,0 +1,24 @@
+#!/bin/sh
+# rex-dev DIR [TAB] — one Rex session per repo, one tab per checkout/worktree:
+# Claude left, PR/issue panel top-right, shell bottom-right.
+# The session is named after the repo (worktrees of ifrs all go in "ifrs");
+# the tab after TAB, else the folder. rex-label renames the tab once a WI/PR is known.
+set -eu
+dir=$(cd "${1:?usage: rex-dev DIR [TAB]}" && pwd)
+repo=$(basename "$(dirname "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo "$dir/.git")")")
+tab=${2:-$(basename "$dir")}
+
+if rex ls | awk 'NR>1{$NF=""; sub(/ +$/,""); print}' | grep -qxF "$repo"; then
+  sid=$repo
+  claude=$(rex window new -s "$sid" "$tab" --cwd "$dir" --json | grep -o 'block:[^"]*' | head -1)
+else
+  sid=$(rex new "$repo" --cwd "$dir" --window "$tab")
+  rex session move "$sid" --index 1   # newest session first in the list
+  claude=$(rex block ls -s "$sid" --json | grep -o 'block:[^"]*' | head -1)
+fi
+rex send -s "$sid" -b "$claude" 'ccw --dangerously-skip-permissions'
+rex send-key -s "$sid" -b "$claude" enter
+shell=$(rex split -s "$sid" -b "$claude" --focus=false --cwd "$dir" --ratio 40)
+panel=$(REX_BLOCK=$claude rex do github_panel | grep -o 'block:[^"]*')
+rex move -s "$sid" "$panel" above "$shell" --ratio 60
+echo "$sid"
