@@ -1,0 +1,35 @@
+#!/bin/sh
+# rex-label [DIR] — rename the Rex tab (window) holding $REX_BLOCK after the work in DIR:
+#   "AB#<wi> <topic> · PR !<id>" (the session itself is the repo, see rex-dev), from the branch name and its open PR.
+# Run from the ccw Stop hook. Does nothing outside Rex, on main, or with no WI in the branch.
+# ponytail: PR lookup throttled to once per 5 min per branch until found; a PR opened
+# meanwhile shows up on the next turn after that.
+[ -n "${REX_BLOCK:-}" ] || exit 0
+cd "${1:-.}" 2>/dev/null || exit 0
+branch=$(git branch --show-current 2>/dev/null) || exit 0
+case "$branch" in ""|main|master|develop) exit 0 ;; esac
+
+wi=$(printf %s "$branch" | sed -nE 's/.*(ab|wi)[#-]?([0-9]+).*/\2/Ip')
+[ -n "$wi" ] || exit 0
+topic=$(printf %s "${branch#*/}" | sed -E 's/^(ab|wi)[#-]?[0-9]+-?//I')
+
+state="${TMPDIR:-/tmp}/rex-label-$(printf %s "$REX_BLOCK" | cksum | cut -d' ' -f1)"
+pr=""
+if [ -f "$state" ] && [ "$(sed -n 1p "$state")" = "$branch" ]; then
+  pr=$(sed -n 2p "$state")
+  # PR known, or looked up under 5 min ago: nothing to do.
+  [ -n "$pr" ] && exit 0
+  [ -n "$(find "$state" -mmin -5)" ] && exit 0
+fi
+
+url=$(git remote get-url origin 2>/dev/null)
+case "$url" in
+  *dev.azure.com*|*visualstudio.com*)
+    pr=$(az repos pr list --repository "$(basename "$url" .git)" --source-branch "$branch" \
+      --status active --query "[0].pullRequestId" -o tsv 2>/dev/null) ;;
+  *github*) pr=$(gh pr view "$branch" --json number -q .number 2>/dev/null) ;;
+esac
+printf '%s\n%s\n' "$branch" "$pr" > "$state"
+
+label="AB#$wi${topic:+ $topic}${pr:+ · PR !$pr}"
+rex window rename "$label" >/dev/null 2>&1 || true
